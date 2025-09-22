@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SALES ROULETTE</title>
+<style>
+body { margin:0; padding:0; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#f0f4f8; color:#333; overflow-x:hidden; }
+.container { display:flex; height:100vh; overflow:hidden; }
+
+/* Game Bereich */
+.game { flex:3; display:flex; flex-direction:column; align-items:center; padding:20px; background: linear-gradient(135deg,#e3f2fd,#ffffff); overflow-y:auto; position:relative; }
+.logo { margin:10px 0; }
+.logo img { max-width:200px; height:auto; display:block; margin:0 auto; }
+h1 { color:#007bff; text-align:center; margin-bottom:20px; }
+
+/* Cards */
+.card {
+  opacity:0;
+  visibility:hidden;
+  width:100%;
+  max-width:600px;
+  margin:15px 0;
+  background:#fff;
+  padding:30px;
+  border-radius:20px;
+  box-shadow:0 10px 25px rgba(0,0,0,0.1);
+  transition: opacity 0.3s ease;
+  pointer-events:none;
+}
+.card.active {
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+}
+
+/* Buttons */
+button { font-size:1.3em; font-weight:bold; border:none; border-radius:25px; cursor:pointer; transition:all 0.2s ease; color:#fff; width:90%; max-width:300px; padding:18px 0; margin:10px auto; display:block; }
+button:hover { transform:scale(1.05); }
+button:active { transform:scale(0.95); }
+.points-btn2 { background:#4caf50; }
+.points-btn5 { background:#ff9800; }
+.points-btn10 { background:#f44336; }
+
+/* Leaderboard Sidebar */
+.leaderboard { flex:1; background:#fff; padding:20px; box-shadow: -2px 0 15px rgba(0,0,0,0.1); overflow-y:auto; }
+.leaderboard h2 { color:#007bff; margin-bottom:15px; text-align:center; }
+.leaderboard table { width:100%; border-collapse:collapse; }
+.leaderboard th, .leaderboard td { padding:10px; border-bottom:1px solid #ddd; text-align:left; }
+.progress-container { background:#eee; border-radius:25px; overflow:hidden; height:15px; width:100%; }
+.progress-bar { height:100%; width:0; transition:width 0.5s; }
+.progress-green { background:#4caf50; }
+.progress-blue { background:#2196f3; }
+.progress-orange { background:#ff9800; }
+.progress-red { background:#f44336; }
+.medal { font-size:1.2em; }
+.gold { color:gold; }
+.silver { color:silver; }
+.bronze { color:#cd7f32; }
+
+/* Level-Up Animation */
+.level-up { animation: levelupAnim 1s ease; }
+@keyframes levelupAnim { 0% {background-color:yellow;} 50% {background-color:#fff200;} 100% {background-color:transparent;} }
+
+/* Feedback */
+#saveFeedback { position:absolute; top:20px; right:20px; background:#007bff; color:white; padding:10px 16px; border-radius:12px; font-weight:bold; opacity:0; pointer-events:none; transition:opacity 0.5s; }
+#saveFeedback.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="game">
+    <div id="saveFeedback">💾 Gespeichert!</div>
+    <div class="logo"><img src="ready2orderlogo.png" alt="ready2order Logo"></div>
+    <h1>SALES ROULETTE</h1>
+
+    <div class="card active" id="startScreen">
+      <button id="startBtn">🎲 Start</button>
+    </div>
+
+    <div class="card" id="questionScreen">
+      <h3>Frage von:</h3>
+      <p id="frage"></p>
+      <p><strong id="frageSteller"></strong></p>
+      <button id="showAnswerBtn">Antwort anzeigen</button>
+    </div>
+
+    <div class="card" id="answerScreen">
+      <h3>Antwort von:</h3>
+      <p id="antwort"></p>
+      <p><strong id="antwortGeber"></strong></p>
+      <h4>Punkte vergeben an <span id="antwortGeberName"></span>:</h4>
+      <div>
+        <button class="points-btn2" data-points="2">+2 Punkte</button>
+        <button class="points-btn5" data-points="5">+5 Punkte</button>
+        <button class="points-btn10" data-points="10">+10 Punkte</button>
+      </div>
+      <button id="nextBtn">➡️ Nächste Frage</button>
+    </div>
+  </div>
+
+  <div class="leaderboard">
+    <h2>🏆 Rangliste</h2>
+    <button id="resetBtn">🔄 Reset Punkte</button>
+    <table id="leaderboardTable">
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Punkte</th><th>Level</th><th>Fortschritt</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const vertriebler=["Denis","Ivan","Aleks","Bill","Adnan","Ömer","Martin"];
+const fragen=[
+ "Das Angebot ist swoeit gut, wieso sollte ich mich für euch entscheiden?",
+            "Mein Steuerberater verwendet den Kontenrahmen SKR04 und nicht SKR03 - Kann man das umändern ?",
+            "Wir haben Tickerverkauf und ein Restaurant, der Mitarbeiter der Tickets verkauft sollte nicht die Produkte von der Gastro sehen- Könnt Ihr das lösen?",
+            "Ich verwende den selben Drucker für Speisen und Getränke zudem unterscheiden sich meine Speisen zwische 2 Küchen daher brauche ich getrennte Bestellbons auf einen Drucker , ist das möglich mit euch?",
+            "Ich habe ein Hotel und hätte gerne die Möglichkeit das ich konsumierte Speisen vom Restaurant aufs Zimmer buchen kann, ist das möglich ?",
+            "Wo sind meine Daten gespeichert und wie lange vorallem?",
+            "Wir haben in unserem Restaurant auch ziemlich große Tische wo sich 2 oder mehrere unterschiedliche Gruppen hinsetzen können, wie kann man das bei euch abbilden?",
+            "Ich habe 2 Unternehmen in nur einer Geschäftsstelle und die Frage nun ob ich euer readyMax für beide Unternehmen verwenden kann ?",
+            "Sie haben mir den Digitalen Beleg mit ins Angebot getan, ich glaube ich brauche das nicht und verstehe nicht den Sinn dahinter wenn ich ja einen Bondrucker habe ",
+            "Habt Ihr eine Lösung für Kundenpager ?",
+            "Was genau zeigt das readyMax Kundendispay an ?",
+            "Ich benötige Sammelrechnungen, ist so etwas mit euch möglich?",
+            "Mein Steuerberater arbeitet nicht mit DATEV der ist da etwas oldschool , habt ihr da auch Lösungen ?",
+            "Ich kaufe doch die Hardware, wieso soll ich jährlich für die Software zahlen ?",
+            "Ich habe die TSE bereits beim Mitbewerber erworben somit brauche ich die TSE von euch nicht",
+            "Vielen Dank für das Angebot, ich bespreche das mal intern nochmal und melde mich bei dir ",
+            "Sie haben ja gesagt das Sie einen telefonischen Support haben, was mache ich aber wenn ich mich überhaupt nicht auskenne mit Ihrem readyMax?",
+            "Die 1,23% bei Ihrem EC Terminal erscheinen mir ein wenig zu hoch im vergleich zu den anderen Mitberwerbern ",
+            "Ich habe mehrere Filialen und hätte gerne eine zusammengefasste Übersicht für alle Filialen, ist das möglich bei euch?",
+            "Ich vergleiche euch mit Orderbird, was könnt Ihr besser ?",
+            "Gibt es spezifische Anforderungen an WLAN oder Netzwerkeinstellungen für die optimale Nutzung?",
+            "Was mache ich wenn mein Gerät zu Bruche geht ?",
+            "Wie richte ich Feiertags- oder Sonderpreise ein, die sich auf Produkte auswirken?",
+            "Wie kann ich eine Inventur bei euch machen?",
+            "Was passiert wenn das Internet ausfällt und ich gerade offene Tische habe?",
+            "Wie richte ich personalisierte Nutzeroberflächen für spezifische Abteilungen oder Mitarbeitergruppen ein?",
+            "Welche Datei muss ich dem Finanzprüfer zur Verfügung stellen ?",
+            "Kann ich spezielle Rabatte für gewisse Kunden erstellen?",
+            "Wie buche ich Bruch oder Schwund aus dem System heraus?",
+            "Bietet ready2order eine Sandbox-Umgebung für Testzwecke?",
+            "Wie kann ich Trinkgelder bei euch erfassen?",
+            "Was ist mit der Mitteilungspflicht gemeint?",
+            "Ich habe die komplette Hardware und die ist auch kompatibel mit euch nur beim Scanner bin ich mir unsicher, ich habe einen Kabelgebundenen , funktioniert der mit euch ?",
+            "Ich habe eigene Gutscheinkarten mit einem Strichcode oben, kann ich die bei euch verwenden?",
+            "Ich bin Kleinunternehmer und weise keine Steuern aus, wie kann man das bei euch abbilden?",
+            "Wie kann ich unterschiedliche Gruppen auf größeren Tischen hinterlegen",
+            "Das ist mir zu teuer.",  
+            "Ich muss nochmal darüber schlafen.",  
+            "Ich vergleiche noch mit anderen Anbietern.",  
+            "Ich habe gerade keine Zeit, mich darum zu kümmern.",  
+            "Ich bin technisch nicht so versiert.",  
+        "Ich habe schon eine Lösung.",  
+        "Ich will keine Hardware kaufen.",  
+        "Ich brauche keine Extras wie Kassenbuch oder digitalen Beleg.",  
+        "Ich will keine Vertragsbindung.",  
+        "Ich kenne mich mit der Fiskalisierung nicht aus.",  
+        "Warum seid ihr teurer als XY?",  
+        "Ich will keine Komplettlösung, nur einen Teil.",  
+        "Ich muss das mit meinem Steuerberater klären.",  
+        "Ich habe Sorge, dass das System nicht stabil läuft.",  
+        "Ich brauche das gerade nicht dringend.",  
+        "Ich glaube nicht, dass sich das für meinen kleinen Betrieb lohnt.",  
+        "Ich brauche das erst in ein paar Monaten.",  
+        "Ich will mich ungern umstellen.",  
+        "Ich vertraue lieber auf Altbewährtes.",  
+        "Ich weiß nicht, ob das Finanzamt das akzeptiert.",  
+        "Ich will das erst intern besprechen.",  
+        "Ich habe gehört, dass Kassenanbieter oft versteckte Kosten haben.",  
+        "Ich möchte keine Cloudlösung.",  
+        "Ich finde mich mit so viel Technik nicht zurecht.",  
+        "Ich habe keine Lust auf Papierkram und Formulare.",  
+        "Ich glaube nicht, dass ich wirklich so viel spare.",  
+        "Ich habe Angst vor Ausfällen oder Datenverlust.",  
+        "Ich bin gerade überfordert mit so vielen Entscheidungen.",  
+        "Ich finde die Benutzeroberfläche zu modern/anders.",  
+        "Ich muss erstmal sehen, ob das Team damit zurechtkommt",
+];
+const levels=[
+  {name:"R2O Rookie",min:0},{name:"R2O Starter",min:20},{name:"R2O Pro",min:50},
+  {name:"R2O Expert",min:100},{name:"R2O Champion",min:150},{name:"R2O Master",min:200}
+];
+
+let scores=localStorage.getItem("salesRouletteScores")?JSON.parse(localStorage.getItem("salesRouletteScores")):{};
+vertriebler.forEach(v=>{if(!scores[v]) scores[v]={points:0,level:levels[0].name};});
+let availableFragen=[...fragen];
+let antwortGeber=null;
+
+function showScreen(id){document.querySelectorAll(".card").forEach(c=>c.classList.remove("active"));document.getElementById(id).classList.add("active");}
+function startRoulette(){nextFrage();}
+function nextFrage(){
+  if(availableFragen.length===0){availableFragen=[...fragen]; alert("Alle Fragen durch – Neustart!");}
+  const idx=Math.floor(Math.random()*availableFragen.length);
+  const frage=availableFragen.splice(idx,1)[0];
+  let frageSteller=vertriebler[Math.floor(Math.random()*vertriebler.length)];
+  do{antwortGeber=vertriebler[Math.floor(Math.random()*vertriebler.length)];}while(antwortGeber===frageSteller);
+  document.getElementById("frage").textContent=frage;
+  document.getElementById("frageSteller").textContent=frageSteller;
+  showScreen("questionScreen");
+}
+function selectAntwort(){
+  document.getElementById("antwort").textContent=document.getElementById("frage").textContent;
+  document.getElementById("antwortGeber").textContent=antwortGeber;
+  document.getElementById("antwortGeberName").textContent=antwortGeber;
+  showScreen("answerScreen");
+}
+
+// Punkte Buttons
+document.querySelectorAll('.points-btn2,.points-btn5,.points-btn10').forEach(btn=>{
+  btn.addEventListener('click',()=>{addPoints(antwortGeber,parseInt(btn.dataset.points));});
+});
+
+function addPoints(name,points){
+  const oldLevel=scores[name].level;
+  scores[name].points+=points;
+  let currentLevel=levels[0];for(let i=0;i<levels.length;i++){if(scores[name].points>=levels[i].min) currentLevel=levels[i];}
+  scores[name].level=currentLevel.name;
+  updateLeaderboard(oldLevel);
+  localStorage.setItem("salesRouletteScores",JSON.stringify(scores));
+  const f=document.getElementById("saveFeedback"); f.classList.add("show"); setTimeout(()=>f.classList.remove("show"),1000);
+}
+
+document.getElementById("resetBtn").addEventListener('click',()=>{
+  if(confirm("⚠️ Willst du wirklich alle Punkte zurücksetzen?")){
+    vertriebler.forEach(v=>scores[v]={points:0,level:levels[0].name});
+    localStorage.setItem("salesRouletteScores",JSON.stringify(scores));
+    updateLeaderboard();
+  }
+});
+
+function updateLeaderboard(prevLevel){
+  const tbody=document.querySelector("#leaderboardTable tbody"); tbody.innerHTML="";
+  const sorted=Object.entries(scores).sort((a,b)=>b[1].points-a[1].points);
+  sorted.forEach(([name,data],index)=>{
+    const row=document.createElement("tr");
+    let medal="";
+    if(index===0) medal=`<span class="medal gold">🥇</span>`;
+    else if(index===1) medal=`<span class="medal silver">🥈</span>`;
+    else if(index===2) medal=`<span class="medal bronze">🥉</span>`;
+    let ci=levels.findIndex(l=>l.name===data.level); let next=levels[ci+1]||null;
+    let progress=100;if(next){const range=next.min-levels[ci].min; progressValue=data.points-levels[ci].min; progress=Math.min(100,(progressValue/range)*100);}
+    let colorClass=progress<33?"progress-green":progress<66?"progress-blue":progress<90?"progress-orange":"progress-red";
+    row.innerHTML=`<td>${index+1} ${medal}</td><td class="playerName">${name}</td><td>${data.points}</td><td>${data.level}</td>
+    <td><div class="progress-container"><div class="progress-bar ${colorClass}" style="width:${progress}%"></div></div></td>`;
+    tbody.appendChild(row);
+
+    if(prevLevel && prevLevel!==data.level){
+      const cell=row.querySelector(".playerName"); cell.classList.add("level-up");
+      setTimeout(()=>cell.classList.remove("level-up"),1000);
+    }
+  });
+}
+updateLeaderboard();
+
+document.getElementById('startBtn').addEventListener('click', startRoulette);
+document.getElementById('showAnswerBtn').addEventListener('click', selectAntwort);
+document.getElementById('nextBtn').addEventListener('click', nextFrage);
+
+// Space-Taste
+document.addEventListener("keydown",function(e){
+  if(e.code==="Space" && !["INPUT","BUTTON","TEXTAREA"].includes(document.activeElement.tagName)){
+    e.preventDefault();
+    if(document.getElementById("questionScreen").classList.contains("active")) selectAntwort();
+    else if(document.getElementById("answerScreen").classList.contains("active")) nextFrage();
+  }
+});
+</script>
+
+</body>
+</html>
